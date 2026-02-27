@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Triangle Side Calc (6000 Mils)</title>
+    <style>
+        body { font-family: -apple-system, sans-serif; padding: 20px; background-color: #f4f4f9; }
+        .container { max-width: 400px; margin: auto; background: white; padding: 20px; border-radius: 15px; box-shadow: 0 4px 10px rgba(0,0,0,0.1); }
+        h2 { text-align: center; color: #333; font-size: 1.1rem; }
+        label { display: block; margin-top: 10px; font-weight: bold; color: #555; }
+        input { width: 100%; padding: 12px; margin-top: 5px; border: 1px solid #ddd; border-radius: 8px; box-sizing: border-box; font-size: 16px; }
+        button { width: 100%; padding: 15px; margin-top: 20px; background: #28a745; color: white; border: none; border-radius: 10px; font-size: 17px; font-weight: bold; cursor: pointer; }
+        #result { margin-top: 20px; padding: 15px; border-radius: 10px; background: #eef9f1; border-left: 5px solid #28a745; display: none; }
+        .val { font-family: monospace; font-size: 1.2rem; color: #155724; font-weight: bold; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h2>ສາມແຈທົ່ວໄປ</h2>
+    <p style="text-align: center; font-size: 0.8rem; color: #888;">(ຄຳບຸນ ແສງສະຫວ່າງ)</p>
+    <hr>
+
+    <label>ໄລຍະ AຫາB (DAB):</label>
+    <input type="number" id="dab" placeholder="ระบุระยะห่าง A ถึง B" value="100">
+
+    <label>ມູມ A (Angle A):</label>
+    <input type="number" id="anga" placeholder="mils" value="1000">
+
+    <label>ມູມ B (Angle B):</label>
+    <input type="number" id="angb" placeholder="mils" value="1000">
+
+    <button onclick="calculateSides()">ຄິດໄລ່ DAC ແລະ DBC</button>
+
+    <div id="result">
+        <div style="margin-bottom: 10px;">ໄລຍະ AC (DAC): <br><span id="res_dac" class="val"></span></div>
+        <div>ໄລຍະ BC (DBC): <br><span id="res_dbc" class="val"></span></div>
+        <hr>
+        <small id="angle_c" style="color: #666;"></small>
+    </div>
+</div>
+
+<script>
+    function calculateSides() {
+        const m2d = 360/6000; // แปลง Mils เป็น Degree
+        const d2r = Math.PI/180; // แปลง Degree เป็น Radian
+
+        let dab = parseFloat(document.getElementById('dab').value);
+        let a_mils = parseFloat(document.getElementById('anga').value);
+        let b_mils = parseFloat(document.getElementById('angb').value);
+        
+        // 1. หามุมที่จุด C (ผลรวมมุมภายในต้องได้ 3000 mils หรือ 180 องศา)
+        let c_mils = 3000 - a_mils - b_mils;
+
+        if (c_mils <= 0) {
+            alert("มุม A และ B รวมกันต้องไม่เกิน 3000 mils!");
+            return;
+        }
+
+        // แปลงเป็นเรเดียนเพื่อใช้ใน Math.sin()
+        let a_rad = (a_mils * m2d) * d2r;
+        let b_rad = (b_mils * m2d) * d2r;
+        let c_rad = (c_mils * m2d) * d2r;
+
+        // 2. ใช้กฎของไซน์ (Law of Sines)
+        // dac = (dab * sin B) / sin C
+        // dbc = (dab * sin A) / sin C
+        let dac = (dab * Math.sin(b_rad)) / Math.sin(c_rad);
+        let dbc = (dab * Math.sin(a_rad)) / Math.sin(c_rad);
+
+        // ຜົນອອກ
+        document.getElementById('res_dac').innerText = dac.toFixed(3);
+        document.getElementById('res_dbc').innerText = dbc.toFixed(3);
+        document.getElementById('angle_c').innerText = "ມູມ C = " + c_mils + " mils";
+        document.getElementById('result').style.display = 'block';
+    }
+</script>
+
+</body>
+</html>

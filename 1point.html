@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Survey Calc (AC Base - CCW)</title>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; padding: 20px; line-height: 1.6; max-width: 600px; margin: auto; background-color: #f0f2f5; }
+        .card { background: white; padding: 25px; border-radius: 12px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); }
+        h2 { color: #1a73e8; text-align: center; margin-top: 0; }
+        .input-group { margin-bottom: 15px; }
+        label { display: block; font-weight: bold; margin-bottom: 5px; color: #444; }
+        input { width: 100%; padding: 10px; border: 1px solid #ccc; border-radius: 6px; box-sizing: border-box; font-size: 16px; }
+        button { width: 100%; padding: 12px; background: #1a73e8; color: white; border: none; border-radius: 6px; cursor: pointer; font-size: 17px; font-weight: bold; transition: background 0.3s; }
+        button:hover { background: #1557b0; }
+        #result { margin-top: 20px; padding: 15px; border-radius: 8px; background: #e8f0fe; display: none; border-left: 5px solid #1a73e8; }
+        .res-item { margin-bottom: 8px; font-family: monospace; font-size: 1.1em; }
+    </style>
+</head>
+<body>
+
+<div class="card">
+    <h2>ຄິດໄລ່ຮູບສາມແຈ</h2>
+    <p style="text-align:center; font-size: 0.9em; color: #666;">ພັຕ ຄຳບຸນ ແສງສະຫວ່າງ</p>
+    <hr>
+
+    <div class="input-group">
+        <label>ຈຸດ A (YA, XA):</label>
+        <div style="display: flex; gap: 10px;">
+            <input type="number" id="xa" placeholder="YA" value="1000">
+            <input type="number" id="ya" placeholder="XA" value="1000">
+        </div>
+    </div>
+
+    <div class="input-group">
+        <label>Azimuth A ໄປ C (mils):</label>
+        <input type="number" id="azac" value="1500">
+    </div>
+
+    <div class="input-group">
+        <label>ໄລຍະ A ໄປ B (DAB):</label>
+        <input type="number" id="dab" value="100">
+    </div>
+
+    <div class="input-group">
+        <label>ມູມໃນ (mils):</label>
+        <div style="display: flex; gap: 10px;">
+            <input type="number" id="anga" placeholder="มุม A" value="1000">
+            <input type="number" id="angb" placeholder="มุม B" value="1000">
+        </div>
+    </div>
+    
+    <button onclick="calculate()">ຜົນອອກ</button>
+
+    <div id="result"></div>
+</div>
+
+<script>
+    function calculate() {
+        const m2d = 360/6000; 
+        const d2r = Math.PI/180;
+
+        let xa = parseFloat(document.getElementById('xa').value);
+        let ya = parseFloat(document.getElementById('ya').value);
+        let azac_mils = parseFloat(document.getElementById('azac').value);
+        let dab = parseFloat(document.getElementById('dab').value);
+        let a_mils = parseFloat(document.getElementById('anga').value);
+        let b_mils = parseFloat(document.getElementById('angb').value);
+
+        // ແປງໜ່ວຍ
+        let azac_deg = azac_mils * m2d;
+        let a_deg = a_mils * m2d;
+        let b_deg = b_mils * m2d;
+        let c_deg = 180 - a_deg - b_deg;
+
+        // 1. ຊອກ Azimuth AB โดยกวาดทวนเข็มนาฬิกาจาก AC
+        // สูตร: Azimuth AB = Azimuth AC + Angle A
+        let azab_deg = (azac_deg + a_deg) % 360;
+
+        // 2. ຄິດໄລ່ B
+        let xb = xa + (dab * Math.sin(azab_deg * d2r));
+        let yb = ya + (dab * Math.cos(azab_deg * d2r));
+
+        // 3. ใช้กฎของไซน์หาระยะ DAC (ระยะจาก A ไป C)
+        // dac = (dab * sin B) / sin C
+        let dac = (dab * Math.sin(b_deg * d2r)) / Math.sin(c_deg * d2r);
+        let dbc = (dab * Math.sin(a_deg * d2r)) / Math.sin(c_deg * d2r);
+
+        // 4. คำนวณพิกัดจุด C (ใช้ Azimuth AC ที่ให้มาแต่แรก)
+        let xc = xa + (dac * Math.sin(azac_deg * d2r));
+        let yc = ya + (dac * Math.cos(azac_deg * d2r));
+
+        let resDiv = document.getElementById('result');
+        resDiv.style.display = 'block';
+        resDiv.innerHTML = `
+            <strong>ຜົນອອກ:</strong><hr>
+            <div class="res-item">ໄລຍະ AC (DAC): ${dac.toFixed(3)}</div>
+            <div class="res-item">ໄລຍະ BC (DBC): ${dbc.toFixed(3)}</div>
+            <br>
+            <div class="res-item"><b>ພິກັດ B:</b><br> XB: ${xb.toFixed(3)}, YB: ${yb.toFixed(3)}</div>
+            <div class="res-item"><b>ພິກັດ C:</b><br> XC: ${xc.toFixed(3)}, YC: ${yc.toFixed(3)}</div>
+            <br>
+            <small>Azimuth AB: ${(azab_deg / m2d).toFixed(1)} mils</small>
+        `;
+    }
+</script>
+
+</body>
+</html>

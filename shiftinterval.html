@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>6000 Mil Triangle Artillery Calc</title>
+    <style>
+        body { font-family: sans-serif; background: #fdfdfd; color: #333; margin: 0; padding: 10px; }
+        .container { max-width: 100%; background: #fff; padding: 15px; border-radius: 12px; box-shadow: 0 4px 10px rgba(0,0,0,0.1); border: 1px solid #eee; }
+        h2 { text-align: center; font-size: 1.1rem; border-bottom: 2px solid #ffcc00; padding-bottom: 10px; margin: 0 0 15px 0; }
+        .setup { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 15px; }
+        label { font-size: 0.8rem; font-weight: bold; color: #666; display: block; margin-bottom: 4px; }
+        select, input { width: 100%; padding: 12px; border: 1px solid #ccc; border-radius: 8px; font-size: 1rem; box-sizing: border-box; }
+        button { width: 100%; padding: 18px; background: #ffcc00; border: none; border-radius: 10px; font-weight: bold; font-size: 1.1rem; margin: 15px 0; cursor: pointer; }
+        .table-wrap { overflow-x: auto; }
+        table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+        th { background: #f2f2f2; padding: 8px; border: 1px solid #eee; }
+        td { padding: 6px; border: 1px solid #eee; text-align: center; }
+        .base-row { background: #fff9e6; font-weight: bold; }
+        .res-shift { color: #d32f2f; font-weight: bold; }
+        .res-range { color: #1976d2; font-weight: bold; font-size: 1rem; }
+        .footer-note { font-size: 0.75rem; color: #888; text-align: center; margin-top: 15px; line-height: 1.5; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h2>ທິດຍິງສຸມ
+    <h2>(ພັຕ ຄຳບຸນ ແສງສະຫວ່າງ ຈໍ619)
+    <div   
+    <div class="setup">
+        <div>
+            <label>ຈຳນວນປືນ</label></label>
+            <select id="numGuns" onchange="init()">
+                <option value="4" selected>4 ບອກ</option>
+                <option value="2">2 ບອກ</option>
+                <option value="3">3 ບອກ</option>
+                <option value="5">5 ບອກ</option>
+                <option value="6">6 ບອກ</option>
+            </select>
+        </div>
+        <div>
+            <label>ບອກເປັນຫຼັກ</label>
+            <select id="baseP" onchange="init()"></select>
+        </div>
+    </div>
+
+    <div style="margin-bottom: 15px;">
+        <label>ໄລຍະບອກເປັນຫຼັກ (ມ)</label>
+        <input type="number" id="targetR" value="1000">
+    </div>
+
+    <div class="table-wrap">
+        <table>
+            <thead>
+                <tr>
+                    <th>ປືນ</th>
+                    <th>ຂວາ(+)/ຊ້າຍ(-)</th>
+                    <th>ໜ້າ(+)/ຫຼັງ(-)</th>
+                    <th>ທິດກັບ Shift</th>
+                    <th>ໄລຍະຕົວຈິງ</th>
+                </tr>
+            </thead>
+            <tbody id="tBody"></tbody>
+        </table>
+    </div>
+
+    <button onclick="calculate()">ຄິດໄລ່ໄລຍະ (Triangle Mode)</button>
+    
+    <div class="footer-note">
+        <b>ພັດທະນາໂດຍ:ພັຕ ຄຳບຸນ ແສງສະຫວ່າງ ຈໍ619</b><br>
+
+</div>
+
+<script>
+    function init() {
+        const n = parseInt(document.getElementById('numGuns').value);
+        const baseSel = document.getElementById('baseP');
+        const currentBase = baseSel.value || "2"; // ເລີ່ມຕົ້ນບອກທີ 2
+        
+        baseSel.innerHTML = '';
+        for(let i=1; i<=n; i++) {
+            let opt = document.createElement('option');
+            opt.value = i; opt.innerText = 'ບອກທີ ' + i;
+            if(i == currentBase) opt.selected = true;
+            baseSel.appendChild(opt);
+        }
+
+        const body = document.getElementById('tBody');
+        body.innerHTML = '';
+        const b = parseInt(baseSel.value);
+
+        for(let i=1; i<=n; i++) {
+            const isBase = (i === b);
+            // ຂວາ(+) ຊ້າຍ(-) : ປືນ 1 ຢູ່ຂວາ 2, ປືນ 3-4 ຢູ່ຊ້າຍ
+            const defaultW = (b - i) * 50; 
+            
+            body.innerHTML += `
+                <tr class="${isBase ? 'base-row' : ''}">
+                    <td>${i}</td>
+                    <td><input type="number" id="w-${i}" value="${defaultW}" ${isBase ? 'disabled style="opacity:0.2"' : ''}></td>
+                    <td><input type="number" id="d-${i}" value="0" ${isBase ? 'disabled style="opacity:0.2"' : ''}></td>
+                    <td id="s-${i}" class="res-shift">-</td>
+                    <td id="r-${i}" class="res-range">-</td>
+                </tr>
+            `;
+        }
+    }
+
+    function calculate() {
+        const n = parseInt(document.getElementById('numGuns').value);
+        const base = parseInt(document.getElementById('baseP').value);
+        const R_base = parseFloat(document.getElementById('targetR').value);
+
+        for(let i=1; i<=n; i++) {
+            if(i === base) {
+                document.getElementById(`s-${i}`).innerText = "0.0";
+                document.getElementById(`r-${i}`).innerText = R_base.toFixed(0);
+                continue;
+            }
+
+            const w = parseFloat(document.getElementById(`w-${i}`).value) || 0;
+            const d = parseFloat(document.getElementById(`d-${i}`).value) || 0;
+
+            // 1. หาค่า Shift (Mil)
+            let shiftMil = -((w * 955.37) / R_base);
+            
+            // 2. คำนวณระยะจริงตามหลัก Triangle (ด้านตรงข้ามมุมฉาก)
+            // ระยะทางจากปืนที่เยื้อง (W) ไปยังเป้าหมายเดียวกับปืนหลัก
+            // สูตรสามเหลี่ยมพีทาโกรัส: sqrt(R^2 + W^2) แล้วลบด้วยความลึก (d)
+            let hypotenuseRange = Math.sqrt(Math.pow(R_base, 2) + Math.pow(w, 2));
+            let actualRange = hypotenuseRange - d;
+
+            document.getElementById(`s-${i}`).innerText = shiftMil.toFixed(2);
+            document.getElementById(`r-${i}`).innerText = actualRange.toFixed(1);
+        }
+    }
+    init();
+</script>
+</body>
+</html>

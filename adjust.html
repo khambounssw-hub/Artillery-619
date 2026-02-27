@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Advanced Artillery Fire Control (Angle T)</title>
+    <style>
+        :root { --army: #1b2631; --danger: #c0392b; --info: #2980b9; }
+        * { box-sizing: border-box; font-family: sans-serif; }
+        body { background: #cfd8dc; margin: 0; padding: 10px; display: flex; flex-direction: column; align-items: center; }
+        .card { width: 100%; max-width: 450px; background: white; border-radius: 12px; padding: 15px; box-shadow: 0 8px 20px rgba(0,0,0,0.25); border: 2px solid var(--army); }
+        
+        .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+        .full { grid-column: span 2; }
+        label { font-size: 11px; font-weight: bold; color: #555; margin-bottom: 2px; display: block; }
+        input, select { width: 100%; padding: 8px; border: 1px solid #ccc; border-radius: 6px; font-size: 14px; outline: none; }
+        
+        .highlight { background: #fff9db; border: 2px solid #f1c40f; font-weight: bold; }
+        .angle-t-box { background: #e8f8f5; color: #145a32; text-align: center; font-size: 16px; font-weight: bold; padding: 10px; border-radius: 6px; margin: 10px 0; border: 1px solid #27ae60; }
+        
+        .section-title { grid-column: span 2; font-size: 12px; background: var(--army); color: #fff; padding: 5px; text-align: center; margin-top: 10px; border-radius: 4px; }
+        button { grid-column: span 2; padding: 15px; background: var(--army); color: white; border: none; border-radius: 8px; font-size: 16px; font-weight: bold; margin-top: 10px; cursor: pointer; }
+        
+        .result-panel { margin-top: 12px; padding: 12px; background: #f4f6f7; border-radius: 8px; border-left: 6px solid var(--danger); }
+        .final-val { text-align: center; font-size: 18px; font-weight: bold; color: var(--danger); margin-top: 8px; border-top: 1px solid #ddd; padding-top: 8px; }
+    </style>
+</head>
+<body>
+
+<div class="card">
+    <h3 style="text-align:center; margin-top:0;">ສູດແປງຍິງ "ແຈໜີບ"
+              </h3>(ພັຕ ຄຳບຸນ ແສງສະຫວ່າງ)</h3>
+
+    <div class="grid">
+        <div class="section-title">ຂໍ້ມູນປືນຫາຈຸດທີ່ໝາຍ</div>
+        <div><label>ທິດປືນຫາຈຸດທີ່ໝາຍ (GP)</label><input type="number" id="gunAz" value="3000" oninput="calcAngleT()"></div>
+        <div><label>ໄລຍະປືນຫາຈຸດທີ່ໝາຍ(ແມັດ)</label><input type="number" id="gunDist" value="10000" oninput="calcAngleT()"></div>
+        
+        <div class="section-title">ຂໍ້ມູນປ້ອມສັງເກດຫາຈຸດທີ່ໝາຍ (OP)</div>
+        <div><label>ທິດປ້ອມຫາຈຸດທີ່ໝາຍ</label><input type="number" id="opAz" value="3150" oninput="calcAngleT()"></div>
+        <div><label>ໄລຍະປ້ອມຫາຈຸດທີ່ໝາຍ (ແມັດ)</label><input type="number" id="opDist" value="2000" oninput="calcAngleT()"></div>
+
+        <div class="full">
+            <div id="angleTDisplay" class="angle-t-box">ແຈໜີ (Angle T): 150 mils (OP ຢູ່ຊ້າຍ)</div>
+        </div>
+
+        <div class="section-title">ຄ່າມາດຕະຖານ DD</div>
+        <div><label>ແມັດ/1 mil (ພັບຍິງ)</label><input type="number" id="ratio" class="highlight" value="15"></div>
+        <div><label>ມູມສູງເບື້ອງຕົ້ນ (mils)</label><input type="number" id="curEl" class="highlight" value="400"></div>
+
+        <div class="section-title">ຜົນສັງເກດຈາກປ້ອມບັນຊາ OP</div>
+        <div><label>ຊ້າຍ(-)/ຂວາ(+)(mils)</label><input type="number" id="opLatErr" value="20"></div>
+        <div><label>ມໍ່(-)/ໄກ(+)(ແມັດ)</label><input type="number" id="opDistErr" value="100"></div>
+
+        <button onclick="calculateCorrection()">ຄິດໄລ່ຂະໜາດຜິດ</button>
+    </div>
+
+    <div class="result-panel">
+        <div id="finalOutput" class="final-val">ລໍຖ້າຜົນຄິດໄລ່...</div>
+        <p style="font-size: 10px; color: #666; margin: 5px 0 0 0;">ລະບົບປັບຄ່າຊົດເຊີຍຂະໜາດຜິດ</p>
+    </div>
+</div>
+
+<script>
+    function calcAngleT() {
+        const gunAz = parseFloat(document.getElementById('gunAz').value) || 0;
+        const opAz = parseFloat(document.getElementById('opAz').value) || 0;
+        
+        let angleT = gunAz - opAz;
+        
+        // ปรับให้อยู่ในช่วง -3000 ถึง 3000
+        if (angleT > 3000) angleT -= 6000;
+        if (angleT < -3000) angleT += 6000;
+
+        const side = (angleT < 0) ? "ຊ້າຍ" : "ຂວາ";
+        document.getElementById('angleTDisplay').innerText = `ແຈໜີບ (Angle T): ${Math.abs(angleT)} mils (OP ຢູ່${side})`;
+        document.getElementById('angleTDisplay').style.backgroundColor = (angleT < 0) ? "#e8f8f5" : "#fef9e7";
+        return angleT;
+    }
+
+    function calculateCorrection() {
+        const T = calcAngleT(); // หน่วย mils
+        const Trad = (T * Math.PI) / 3000; // แปลง mils เป็น radian (ประมาณการ)
+        
+        const gunDist = parseFloat(document.getElementById('gunDist').value) || 1;
+        const opDist = parseFloat(document.getElementById('opDist').value) || 1;
+        const ratio = parseFloat(document.getElementById('ratio').value) || 1;
+        const curAz = parseFloat(document.getElementById('gunAz').value) || 0;
+        const curEl = parseFloat(document.getElementById('curEl').value) || 0;
+
+        // ຜົນສັງເກດຈາກ OP
+        const opW = parseFloat(document.getElementById('opLatErr').value) || 0; // mils
+        const opR = parseFloat(document.getElementById('opDistErr').value) || 0; // เมตร
+
+        // ແປງຂະໜາດຜິດ OP ເປັນໄລຍະ ແມັດ ຂອງເປົ້າໝາຍ
+        const deviationMetres = (opW * opDist) / 1000; 
+
+        // ຄິດໄລ່ຄ່າດັດແປງ (Mathematical Rotation based on Angle T)
+        // สูตรการหมุนแกนเมื่อ OP ไม่อยู่แนวเดียวกับปืน
+        const corrDistMetres = -(opR * Math.cos(Trad) - deviationMetres * 1000 * Math.sin(Trad) / 1000);
+        const corrLatMetres = -(opR * Math.sin(Trad) + deviationMetres * Math.cos(Trad));
+
+        // แปลงค่าแก้จากเมตร กลับเป็น Mil สำหรับตั้งศูนย์ปืน
+        const corrEl = corrDistMetres / ratio;
+        const corrAz = (corrLatMetres * 1000) / gunDist;
+
+        let finalAz = (curAz + corrAz + 6000) % 6000;
+        let finalEl = (curEl + corrEl).toFixed(1);
+
+        document.getElementById('finalOutput').innerHTML = 
+            `ທິດກັບໃໝ່: ${finalAz.toFixed(1)} <br> ມູມສູງ: ${finalEl}`;
+    }
+
+    window.onload = calcAngleT;
+</script>
+</body>
+</html>
